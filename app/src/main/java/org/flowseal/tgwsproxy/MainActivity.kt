@@ -195,7 +195,8 @@ class MainActivity : Activity() {
         setContentView(buildScreen())
         loadSettings()
         showPreviousCrashIfAny()
-        if (!prefs.getBoolean("release_17_9_seen", false)) showReleaseNotes(true)
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        if (prefs.getString("release_notice_seen", null) != version) showReleaseNotice(version.orEmpty())
         if (Prefs.boolean(this, "check_updates_on_start", true)) checkUpstreamUpdate()
         if (Prefs.boolean(this, "check_apk_updates_on_start", true)) checkApkUpdate()
     }
@@ -455,7 +456,7 @@ class MainActivity : Activity() {
         val aboutCard = card(content)
         text(aboutCard, "TGWSP — Telegram WebSocket Proxy для Android\n" +
             "Оригинальный проект и автор ядра: Flowseal\n" +
-            "Автор Android-порта: Z3RXVV\n" +
+            "Автор Android-порта: Z3RXVØID (aka Z3RXVV)\n" +
             "Версия ядра: ${sourceVersion()} · лицензия MIT\n" +
             "Прокси работает локально на этом телефоне: 127.0.0.1.")
         row(aboutCard, button("Проект Flowseal на GitHub") {
@@ -540,7 +541,7 @@ class MainActivity : Activity() {
             if (saveSettings()) toast("Настройки сохранены")
         }, matchWrap())
         val morePage = pages.getValue("О приложении")
-        morePage.addView(button("Что нового") { showReleaseNotes(false) }, 1, matchWrap())
+        morePage.addView(button("Что нового") { showReleaseNotes() }, 1, matchWrap())
         heading(morePage, "Поддержка проекта")
         val support = card(morePage)
         val wallets = mapOf(
@@ -590,7 +591,8 @@ class MainActivity : Activity() {
                 if (name == "Главная") {
                     val layeredHome = FrameLayout(this@MainActivity)
                     layeredHome.addView(ImageView(this@MainActivity).apply {
-                        setImageResource(R.drawable.ic_launcher_simple)
+                        setImageResource(R.drawable.ic_brand_shield)
+                        setColorFilter(uiColor(R.color.ui_ink))
                         alpha = 0.055f
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -655,41 +657,81 @@ class MainActivity : Activity() {
     }
 
     private fun chooseAppearanceOption(title: String, key: String, options: List<String>, selected: Int) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, index ->
-                dialog.dismiss()
-                if (index != selected) {
-                    prefs.edit().putInt(key, index).apply()
-                    recreate()
-                }
+        showAppearanceChoices(title, options, selected) { index ->
+            if (index != selected) {
+                prefs.edit().putInt(key, index).apply()
+                recreate()
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+        }
     }
 
     private fun chooseAppearance() {
         val options = Appearance.entries
-        AlertDialog.Builder(this)
-            .setTitle("Тема приложения")
-            .setSingleChoiceItems(options.map { it.label }.toTypedArray(), appearance.ordinal) { dialog, index ->
-                dialog.dismiss()
-                val next = options[index]
-                if (next != appearance) {
-                    prefs.edit().putString("appearance", next.name).apply()
-                    recreate()
-                }
+        showAppearanceChoices("Тема приложения", options.map { it.label }, appearance.ordinal) { index ->
+            val next = options[index]
+            if (next != appearance) {
+                prefs.edit().putString("appearance", next.name).apply()
+                recreate()
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+        }
     }
 
-    private fun showReleaseNotes(markSeen: Boolean) {
+    private fun showAppearanceChoices(title: String, options: List<String>, selected: Int, select: (Int) -> Unit) {
+        val scroll = ScrollView(this)
+        val group = android.widget.RadioGroup(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(5), dp(18), dp(6))
+        }
+        scroll.addView(group)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(scroll)
+            .setNegativeButton("Отмена", null)
+            .create()
+        options.forEachIndexed { index, label ->
+            group.addView(android.widget.RadioButton(this).apply {
+                id = View.generateViewId()
+                text = label
+                textSize = 16f
+                minHeight = dp(48)
+                setTextColor(uiColor(R.color.ui_ink))
+                buttonTintList = android.content.res.ColorStateList.valueOf(uiColor(R.color.ui_accent_ink))
+                if (index == selected) isChecked = true
+                setOnClickListener { dialog.dismiss(); select(index) }
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+        showStyledDialog(dialog)
+    }
+
+    private fun showReleaseNotice(version: String) {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Приложение обновилось")
+            .setMessage("В TGWSP v$version появились изменения.")
+            .setNegativeButton("Пропустить", null)
+            .setPositiveButton("Посмотреть") { _, _ -> showReleaseNotes() }
+            .create()
+        dialog.setOnDismissListener { prefs.edit().putString("release_notice_seen", version).apply() }
+        showStyledDialog(dialog)
+    }
+
+    private fun showStyledDialog(dialog: AlertDialog) {
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+            setColor(uiColor(R.color.ui_status))
+            cornerRadius = dp(22).toFloat()
+        })
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(uiColor(R.color.ui_accent_ink))
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(uiColor(R.color.ui_accent_ink))
+    }
+
+    private fun showReleaseNotes() {
         val history = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), 0, dp(20), dp(12))
         }
+        heading(content, "v18")
+        text(content, "Новая иконка: щит с мечом. Компактное окно обновления и оформление выбора темы, палитры и размера текста.")
         heading(content, "v17.9")
         text(content, "Уведомление об обновлении показывает название версии приложения.")
         heading(content, "v17.8")
@@ -697,7 +739,7 @@ class MainActivity : Activity() {
         heading(content, "v17.7")
         text(content, "Восемь палитр для всего интерфейса и отступы между кнопками оформления.")
         heading(content, "v17.6")
-        text(content, "Новые значки вкладок, выбор акцента и размера текста. Убрана частая проверка готовности уже запущенного прокси.\n\nСпасибо @fbc_26 за отчёт о ночном расходе батареи!")
+        text(content, "Новые значки вкладок, выбор акцента и размера текста. Убрана частая проверка готовности уже запущенного прокси.")
         heading(content, "v17.5")
         text(content, "Добавлен выбор темы, включая AMOLED, и полупрозрачная эмблема на главной.")
         heading(content, "v17.4")
@@ -711,7 +753,7 @@ class MainActivity : Activity() {
         heading(content, "v17")
         text(content, "Таймер по умолчанию — 3 часа. Добавлены уведомления о доступных обновлениях, история версий и адреса поддержки.")
         heading(content, "v16")
-        text(content, "Исправлены отступы экрана. Добавлены плитка TGWSP и окно изменений.\n\nСпасибо @fbc_26 за найденные баги!")
+        text(content, "Исправлены отступы экрана. Добавлены плитка TGWSP и окно изменений.")
         heading(content, "v15")
         text(content, "Обновлён интерфейс и ускорено переключение вкладок.")
         history.addView(content)
@@ -720,10 +762,7 @@ class MainActivity : Activity() {
             .setView(history)
             .setPositiveButton("Закрыть", null)
             .create()
-        if (markSeen) dialog.setOnDismissListener {
-            prefs.edit().putBoolean("release_17_9_seen", true).apply()
-        }
-        dialog.show()
+        showStyledDialog(dialog)
     }
 
     private fun notifyUpdate(id: Int, version: String, title: String, versionKey: String = version) {

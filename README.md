@@ -16,6 +16,8 @@
 <p>
   <img src="docs/screenshots/home-graphite.png" width="220" alt="Главная в графитовой палитре">
   <img src="docs/screenshots/settings.png" width="220" alt="Настройки маршрутизации">
+  <img src="docs/screenshots/journal.png" width="220" alt="Журнал подключений">
+  <img src="docs/screenshots/more.png" width="220" alt="Вкладка Ещё">
 </p>
 
 *TGWSP v18 в графитовой палитре на Android-эмуляторе.*
