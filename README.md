@@ -14,11 +14,11 @@
 ## Скриншоты
 
 <p>
-  <img src="docs/screenshots/home-dark.png" width="220" alt="Главная в тёмной теме">
+  <img src="docs/screenshots/home-graphite.png" width="220" alt="Главная в графитовой палитре">
   <img src="docs/screenshots/settings.png" width="220" alt="Настройки маршрутизации">
 </p>
 
-*Скриншоты сделаны на Android-эмуляторе. Оформление зависит от выбранной темы и палитры.*
+*TGWSP v18 в графитовой палитре на Android-эмуляторе.*
 
 ## Обновления
 
