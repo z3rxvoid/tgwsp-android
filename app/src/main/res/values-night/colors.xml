@@ -1,0 +1,26 @@
+<resources>
+    <color name="ui_ink">#E6EDF9</color>
+    <color name="ui_success_ink">#A3E3C3</color>
+    <color name="ui_control_ink">#E0E9F8</color>
+    <color name="ui_accent_ink">#B8D0FF</color>
+    <color name="ui_heading">#CADAF3</color>
+    <color name="ui_primary">#3B66B0</color>
+    <color name="ui_status_ink">#D3E0F7</color>
+    <color name="ui_muted">#AEBED7</color>
+    <color name="ui_subtitle">#A6B7D1</color>
+    <color name="ui_placeholder">#9BACCA</color>
+    <color name="ui_stop">#9D4742</color>
+    <color name="ui_success_outline">#285644</color>
+    <color name="ui_outline">#3A4962</color>
+    <color name="ui_selected">#2C4671</color>
+    <color name="ui_success_surface">#18372D</color>
+    <color name="ui_status_outline">#2A3C59</color>
+    <color name="ui_navigation_outline">#29374E</color>
+    <color name="ui_chip">#243653</color>
+    <color name="ui_secondary">#233754</color>
+    <color name="ui_starting">#253956</color>
+    <color name="ui_field">#1B2A42</color>
+    <color name="ui_status">#1D2C45</color>
+    <color name="ui_navigation">#182337</color>
+    <color name="ui_canvas">#111927</color>
+</resources>
