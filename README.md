@@ -14,12 +14,11 @@
 ## Скриншоты
 
 <p>
-  <img src="docs/screenshots/home-light.png" width="220" alt="Главная в светлой теме">
   <img src="docs/screenshots/home-dark.png" width="220" alt="Главная в тёмной теме">
-  <img src="docs/screenshots/home-amoled.png" width="220" alt="Главная в теме AMOLED">
+  <img src="docs/screenshots/settings.png" width="220" alt="Настройки маршрутизации">
 </p>
 
-*Скриншоты сделаны на Android-эмуляторе. На них показаны предыдущие сборки интерфейса.*
+*Скриншоты сделаны на Android-эмуляторе. Оформление зависит от выбранной темы и палитры.*
 
 ## Обновления
 
@@ -28,8 +27,8 @@
 ## Авторы и платформы
 
 - **Flowseal** — автор [оригинального TG WS Proxy](https://github.com/Flowseal/tg-ws-proxy).
-- **Z3RXVV** — автор порта под Android.
-- Спасибо **@fbc_26** за тестирование и отчёты об ошибках.
+- **[Z3RXVØID](https://github.com/z3rxvoid)** (aka Z3RXVV) — автор порта под Android.
+- Спасибо **5 тестировщикам** за проверку приложения и отчёты об ошибках.
 
 iOS-порт пока вне плана Android-проекта. Им займётся другой разработчик.
 
