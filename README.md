@@ -21,7 +21,7 @@
 
 *TGWSP v18 в графитовой палитре на Android-эмуляторе.*
 
-**Проверка APK v18** — [VirusTotal, 0/66 срабатываний](https://www.virustotal.com/gui/file/99278546053e60dc7ae9a9153cf397d12d840baca4948cbefae7bd29ea52d19a/detection).
+**Проверка исходного APK v18 (сборка 1800)** — [VirusTotal, 0/66 срабатываний](https://www.virustotal.com/gui/file/99278546053e60dc7ae9a9153cf397d12d840baca4948cbefae7bd29ea52d19a/detection).
 
 ## Обновления
 
