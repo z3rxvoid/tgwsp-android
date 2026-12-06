@@ -18,10 +18,202 @@
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias android:name=".LauncherLight0" android:targetActivity=".MainActivity"
+            android:enabled="true" android:exported="true"
+            android:icon="@drawable/launcher_light_0" android:label="TGWSP">
+            <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight1" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_1" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight2" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_2" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight3" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_3" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight4" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_4" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight5" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_5" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight6" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_6" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLight7" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_light_7" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark0" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_0" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark1" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_1" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark2" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_2" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark3" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_3" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark4" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_4" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark5" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_5" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark6" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_6" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherDark7" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_dark_7" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled0" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_0" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled1" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_1" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled2" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_2" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled3" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_3" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled4" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_4" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled5" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_5" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled6" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_6" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAmoled7" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@drawable/launcher_amoled_7" android:label="TGWSP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <service
             android:name=".ProxyService"
             android:exported="false"

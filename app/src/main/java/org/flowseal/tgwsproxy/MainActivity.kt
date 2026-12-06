@@ -208,7 +208,42 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         status.removeCallbacks(refresh)
+        updateLauncherIcon()
         super.onStop()
+    }
+
+    private fun updateLauncherIcon() {
+        val savedTheme = prefs.getString("appearance", Appearance.SYSTEM.name)
+        val systemNight = applicationContext.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val mode = when (savedTheme) {
+            Appearance.LIGHT.name -> "Light"
+            Appearance.DARK.name -> "Dark"
+            Appearance.AMOLED.name -> "Amoled"
+            else -> if (systemNight) "Dark" else "Light"
+        }
+        val palette = prefs.getInt("appearance_accent", 0).coerceIn(palettes.indices)
+        val desired = android.content.ComponentName(packageName, "$packageName.Launcher$mode$palette")
+        val launcherIntent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(packageName)
+        val obsolete = packageManager.queryIntentActivities(launcherIntent, 0)
+            .map { android.content.ComponentName(packageName, it.activityInfo.name) }
+            .filter { it != desired }
+        if (obsolete.isEmpty() && packageManager.resolveActivity(launcherIntent, 0)?.activityInfo?.name == desired.className) return
+
+        val enable = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        val disable = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val keepRunning = android.content.pm.PackageManager.DONT_KILL_APP
+        if (Build.VERSION.SDK_INT >= 33) {
+            val changes = listOf(android.content.pm.PackageManager.ComponentEnabledSetting(desired, enable, keepRunning)) +
+                obsolete.map { android.content.pm.PackageManager.ComponentEnabledSetting(it, disable, keepRunning) }
+            packageManager.setComponentEnabledSettings(changes)
+        } else {
+            packageManager.setComponentEnabledSetting(desired, enable, keepRunning)
+            obsolete.forEach { packageManager.setComponentEnabledSetting(it, disable, keepRunning) }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -246,9 +281,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         titleRow.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_launcher_simple)
+            setImageResource(R.drawable.ic_brand_shield)
+            imageTintList = android.content.res.ColorStateList.valueOf(uiColor(R.color.ui_accent_ink))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(uiColor(R.color.ui_chip))
+                val chip = uiColor(R.color.ui_chip)
+                val iconBackground = if (appearance == Appearance.AMOLED) {
+                    androidx.core.graphics.ColorUtils.blendARGB(android.graphics.Color.BLACK, chip, .45f)
+                } else chip
+                setColor(iconBackground)
                 cornerRadius = dp(15).toFloat()
             }
             setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -550,15 +590,19 @@ class MainActivity : Activity() {
             "ETH · Ethereum (ERC20)" to "0x2fdc5bb2584bf7f32ebfbe460f48910f77e5f5d1"
         )
         val walletIcons = mapOf("USDT" to ("₮" to 0xff16765d.toInt()),
-            "BTC" to ("₿" to 0xff985400.toInt()), "ETH" to ("♦" to 0xff4857a3.toInt()))
+            "BTC" to ("₿" to 0xff985400.toInt()))
         wallets.forEach { (currency, address) ->
-            val (symbol, color) = walletIcons.getValue(currency.substringBefore(' '))
+            val ticker = currency.substringBefore(' ')
             val label = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(12), 0, dp(6))
             }
-            label.addView(TextView(this).apply {
+            val badge = if (ticker == "ETH") ImageView(this).apply {
+                setImageResource(R.drawable.ic_ethereum)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            } else TextView(this).apply {
+                val (symbol, color) = walletIcons.getValue(ticker)
                 text = symbol
                 textSize = 19f
                 gravity = Gravity.CENTER
@@ -568,7 +612,8 @@ class MainActivity : Activity() {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(color)
                 }
-            }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(8) })
+            }
+            label.addView(badge, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(8) })
             label.addView(TextView(this).apply {
                 text = currency
                 textSize = 15f
@@ -730,7 +775,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), 0, dp(20), dp(12))
         }
+        heading(content, "v18.1")
+        text(content, "Щит в приложении и иконка на главном экране меняют цвета вместе с темой и палитрой.")
         heading(content, "v18")
+        text(content, "Долгое нажатие на плитку открывает TGWSP. В уведомлениях и на плитке теперь щит с мечом.")
         text(content, "Новая иконка: щит с мечом. Компактное окно обновления и оформление выбора темы, палитры и размера текста.")
         heading(content, "v17.9")
         text(content, "Уведомление об обновлении показывает название версии приложения.")

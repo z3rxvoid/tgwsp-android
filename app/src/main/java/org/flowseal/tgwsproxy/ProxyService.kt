@@ -337,7 +337,7 @@ class ProxyService : Service() {
             Intent(this, ProxyService::class.java).setAction(ACTION_RESTART),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setSmallIcon(R.drawable.ic_proxy_tile)
             .setContentTitle("TGWSP")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(text, trafficSummary(), autoStopSummary()).filter { it.isNotBlank() }.joinToString("\n")))
