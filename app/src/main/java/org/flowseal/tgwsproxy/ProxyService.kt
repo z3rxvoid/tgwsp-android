@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -21,9 +22,6 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONArray
 import java.io.File
-import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.ServerSocket
 import java.util.concurrent.Executors
 
 class ProxyService : Service() {
@@ -40,6 +38,7 @@ class ProxyService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        runningService = this
         val connectivity = getSystemService(ConnectivityManager::class.java)
         networkSignature = activeNetworkSignature(connectivity)
         networkCallback = object : NetworkCallback() {
@@ -113,12 +112,9 @@ class ProxyService : Service() {
         worker.execute {
             try {
                 val requestedPort = Prefs.int(this, "port", 1443)
-                val actualPort = findAvailablePort(requestedPort)
-                if (actualPort != requestedPort) {
-                    prefs.edit().putString("port", actualPort.toString()).apply()
-                    appendLog("WARNING Порт $requestedPort занят другим приложением; переключился на свободный порт $actualPort.")
-                }
-                if (!Python.isStarted()) Python.start(AndroidPlatform(this))
+                val key = Prefs.ensureSecret(this)
+                val fakeTls = Prefs.string(this, "fake_tls", "")
+                                if (!Python.isStarted()) Python.start(AndroidPlatform(this))
                 val python = Python.getInstance()
                 val updatedSource = File(filesDir, "upstream/active")
                 if (File(updatedSource, "proxy/__init__.py").isFile) {
@@ -130,13 +126,13 @@ class ProxyService : Service() {
                 val cf = Prefs.boolean(this, "cf", true)
                 val ok = module.callAttr(
                     "start",
-                    actualPort, Prefs.ensureSecret(this),
+                    requestedPort, key,
                     Prefs.string(this, "dc", Prefs.DEFAULT_DC),
                     Prefs.int(this, "pool", 0),
                     if (Prefs.boolean(this, "cf_custom_enabled", false)) Prefs.string(this, "cf_domains", "") else "",
                     if (Prefs.boolean(this, "worker_enabled", false)) Prefs.string(this, "worker_domains", "") else "",
                     Prefs.boolean(this, "h2", true), cf, !Prefs.boolean(this, "disable_secure", false),
-                    Prefs.string(this, "fake_tls", ""), Prefs.boolean(this, "test_dc", false),
+                    fakeTls, Prefs.boolean(this, "test_dc", false),
                     Prefs.boolean(this, "proxy_protocol", false), Prefs.int(this, "buffer_kb", 256),
                     Prefs.boolean(this, "verbose", false), File(filesDir, "tg-ws-proxy.log").absolutePath,
                     Prefs.string(this, "log_max_mb", "5")
@@ -155,9 +151,9 @@ class ProxyService : Service() {
                     return@execute
                 }
                 prefs.edit()
-                    .putInt("active_port", actualPort)
-                    .putString("active_secret", Prefs.ensureSecret(this))
-                    .putString("active_fake_tls", Prefs.string(this, "fake_tls", ""))
+                    .putInt("active_port", requestedPort)
+                    .putString("active_secret", key)
+                    .putString("active_fake_tls", fakeTls)
                     .apply()
                 prefs.edit().putBoolean(Prefs.RUNNING, true).putBoolean(Prefs.STARTING, false).apply()
                 scheduleAutoStop()
@@ -183,7 +179,7 @@ class ProxyService : Service() {
                     appendLogs(List(data.length()) { data.getJSONObject(it).optString("message") })
                 }
                 val alive = module.callAttr("is_running").toBoolean()
-                if (SystemClock.elapsedRealtime() - lastTrafficRefresh >= 3000) {
+                if (SystemClock.elapsedRealtime() - lastTrafficRefresh >= 15_000) {
                     lastTrafficRefresh = SystemClock.elapsedRealtime()
                     updateTrafficNotification(module)
                 }
@@ -195,7 +191,7 @@ class ProxyService : Service() {
                     return
                 }
             } catch (_: Throwable) { }
-            handler.postDelayed(this, 2000)
+            if (!stopping) handler.postDelayed(this, 5000)
         }
     }
 
@@ -286,6 +282,7 @@ class ProxyService : Service() {
         networkCallback?.let { callback -> runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(callback) } }
         Prefs.defaults(this).edit().putBoolean(Prefs.RUNNING, false).putBoolean(Prefs.STARTING, false).apply()
         worker.shutdown()
+        if (runningService === this) runningService = null
         super.onDestroy()
     }
 
@@ -298,23 +295,6 @@ class ProxyService : Service() {
         val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
         all += lines.map { "$time  $it" }
         prefs.edit().putString(Prefs.LOGS, all.takeLast(500).joinToString("\n")).apply()
-    }
-
-    private fun findAvailablePort(requested: Int): Int {
-        val candidates = (listOf(requested) + (1443..1453).toList()).distinct()
-        for (candidate in candidates) {
-            val available = try {
-                ServerSocket().use { socket ->
-                    socket.reuseAddress = false
-                    socket.bind(InetSocketAddress("127.0.0.1", candidate))
-                    true
-                }
-            } catch (_: IOException) {
-                false
-            }
-            if (available) return candidate
-        }
-        throw IOException("Порты ${candidates.joinToString()} заняты. Остановите другое прокси-приложение и попробуйте снова.")
     }
 
     private fun createChannel() {
@@ -396,6 +376,24 @@ class ProxyService : Service() {
     }
 
     companion object {
+        private var runningService: ProxyService? = null
+
+        // The tile and alarm receiver run on the main thread in the same process.
+        fun requestStop(context: Context, fromTimer: Boolean = false) {
+            val service = runningService
+            if (service == null) {
+                Prefs.defaults(context).edit()
+                    .putBoolean(Prefs.RUNNING, false)
+                    .putBoolean(Prefs.STARTING, false)
+                    .putLong("auto_stop_deadline_elapsed", 0L)
+                    .apply()
+                return
+            }
+            service.pendingStart = false
+            if (fromTimer) service.appendLog("INFO Таймер автоотключения сработал")
+            service.stopProxy()
+        }
+
         const val ACTION_STOP = "org.flowseal.tgwsproxy.STOP"
         const val ACTION_AUTO_STOP = "org.flowseal.tgwsproxy.AUTO_STOP"
         const val ACTION_START = "org.flowseal.tgwsproxy.START"

@@ -32,8 +32,16 @@ class ProxyTileService : TileService() {
         val active = Prefs.boolean(this, Prefs.RUNNING, false) ||
             Prefs.boolean(this, Prefs.STARTING, false)
         val intent = Intent(this, ProxyService::class.java)
-        if (active) startService(intent.setAction(ProxyService.ACTION_STOP))
-        else ContextCompat.startForegroundService(this, intent.setAction(ProxyService.ACTION_START))
+        if (active) {
+            ProxyService.requestStop(this)
+            return
+        }
+        try {
+            ContextCompat.startForegroundService(this, intent.setAction(ProxyService.ACTION_START))
+        } catch (error: IllegalStateException) {
+            android.util.Log.w("TGWSP", "Proxy start from Quick Settings was blocked", error)
+            android.widget.Toast.makeText(this, "Открой TGWSP, чтобы запустить прокси.", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun updateTile() {

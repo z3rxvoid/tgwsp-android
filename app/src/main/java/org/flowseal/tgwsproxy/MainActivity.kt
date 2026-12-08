@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     }
 
     private var appearance = Appearance.SYSTEM
+    private var recreatingAppearance = false
     private val textSizes = listOf("Системный", "Крупный", "Очень крупный")
     private val palettes = listOf(
         "Синий" to null, "Зелёный" to 0xff237354.toInt(),
@@ -107,7 +108,8 @@ class MainActivity : Activity() {
     private lateinit var logMaxMb: EditText
     private lateinit var autoStopHours: EditText
     private lateinit var autoStopEnabled: CheckBox
-    private lateinit var apkManifestUrl: EditText
+    private val apkManifestKey = "supabase_manifest_url"
+    private val defaultApkManifest = "https://wzdaeeqrbecgfwdhvmzg.supabase.co/storage/v1/object/public/tgwsp-apk-releases-z3rxvv/latest.json"
     private lateinit var updateInfo: TextView
     private lateinit var apkUpdateInfo: TextView
     private lateinit var updateButton: Button
@@ -139,10 +141,6 @@ class MainActivity : Activity() {
             if (!::status.isInitialized) return
             val running = Prefs.boolean(this@MainActivity, Prefs.RUNNING, false)
             val starting = Prefs.boolean(this@MainActivity, Prefs.STARTING, false)
-            val currentPort = Prefs.int(this@MainActivity, "port", 1443)
-            if (::port.isInitialized && !port.hasFocus() && port.text.toString() != currentPort.toString()) {
-                port.setText(currentPort.toString())
-            }
             val uiState = when { running -> 2; starting -> 1; else -> 0 }
             val statusText = when (uiState) {
                 2 -> "Прокси включён"
@@ -201,6 +199,23 @@ class MainActivity : Activity() {
         if (Prefs.boolean(this, "check_apk_updates_on_start", true)) checkApkUpdate()
     }
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val field = currentFocus as? EditText
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && field != null) {
+            val bounds = android.graphics.Rect()
+            if (!field.getGlobalVisibleRect(bounds) || !bounds.contains(event.rawX.toInt(), event.rawY.toInt())) {
+                dismissEditor(field)
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun dismissEditor(field: EditText) {
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(field.windowToken, 0)
+        field.clearFocus()
+    }
+
     override fun onStart() {
         super.onStart()
         refresh.run()
@@ -208,7 +223,11 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         status.removeCallbacks(refresh)
-        updateLauncherIcon()
+        if (!isChangingConfigurations && !recreatingAppearance) {
+            runCatching { updateLauncherIcon() }.onFailure {
+                android.util.Log.w("TGWSP", "Launcher icon update failed", it)
+            }
+        }
         super.onStop()
     }
 
@@ -437,6 +456,7 @@ class MainActivity : Activity() {
             marginEnd = dp(3)
             bottomMargin = dp(6)
         })
+        row(logCard, button("Создать Issue с журналом") { openLogIssue() })
         row(logCard, copyLogsButton,
             button("Очистить") {
                 prefs.edit().remove(Prefs.LOGS).apply()
@@ -474,12 +494,8 @@ class MainActivity : Activity() {
         checkApkUpdatesOnStart.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("check_apk_updates_on_start", checked).apply()
         }
-        apkManifestUrl = field(
-            appUpdatesCard,
-            "Резервный адрес Supabase",
-            "https://wzdaeeqrbecgfwdhvmzg.supabase.co/storage/v1/object/public/tgwsp-apk-releases-z3rxvv/latest.json",
-            "supabase_manifest_url"
-        )
+        row(appUpdatesCard, button("Адрес резервного канала") { editApkManifest() })
+        row(appUpdatesCard, button("Предыдущие версии") { showPreviousVersions() })
         apkUpdateInfo = TextView(this).apply {
             text = "APK-обновление пока не проверено."
             textSize = 13f
@@ -577,13 +593,23 @@ class MainActivity : Activity() {
             }
             pages[sectionPage]!!.addView(child)
         }
-        pages["Настройки"]!!.addView(button("Сохранить настройки") {
+        val saveSettingsButton = button("Сохранить настройки") {
             if (saveSettings()) toast("Настройки сохранены")
-        }, matchWrap())
+        }
+        root.addView(saveSettingsButton, matchWrap().apply {
+            topMargin = dp(6)
+            bottomMargin = dp(6)
+        })
         val morePage = pages.getValue("О приложении")
         morePage.addView(button("Что нового") { showReleaseNotes() }, 1, matchWrap())
-        heading(morePage, "Поддержка проекта")
-        val support = card(morePage)
+        val supportToggle = button("Поддержка проекта  ▾") { }
+        morePage.addView(supportToggle, matchWrap())
+        val support = card(morePage).apply { visibility = View.GONE }
+        supportToggle.setOnClickListener {
+            val expanded = support.visibility != View.VISIBLE
+            support.visibility = if (expanded) View.VISIBLE else View.GONE
+            supportToggle.text = if (expanded) "Поддержка проекта  ▴" else "Поддержка проекта  ▾"
+        }
         val wallets = mapOf(
             "USDT · TRON (TRC20)" to "TLG86fJSYsdNqKRXTFQ3vfgEehiJ7jySkD",
             "BTC · Bitcoin" to "1BQrK6iZaCYjTSbKsW9Y218G3efvVDc22L",
@@ -651,6 +677,7 @@ class MainActivity : Activity() {
         }
         fun showPage(name: String) {
             selectedPage = name
+            saveSettingsButton.visibility = if (name == "Настройки") View.VISIBLE else View.GONE
             pageScrolls.forEach { (pageName, pageScroll) ->
                 pageScroll.visibility = if (pageName == name) View.VISIBLE else View.GONE
             }
@@ -705,6 +732,7 @@ class MainActivity : Activity() {
         showAppearanceChoices(title, options, selected) { index ->
             if (index != selected) {
                 prefs.edit().putInt(key, index).apply()
+                recreatingAppearance = true
                 recreate()
             }
         }
@@ -716,6 +744,7 @@ class MainActivity : Activity() {
             val next = options[index]
             if (next != appearance) {
                 prefs.edit().putString("appearance", next.name).apply()
+                recreatingAppearance = true
                 recreate()
             }
         }
@@ -767,6 +796,8 @@ class MainActivity : Activity() {
         })
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(uiColor(R.color.ui_accent_ink))
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(uiColor(R.color.ui_accent_ink))
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(uiColor(R.color.ui_accent_ink))
+        dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(uiColor(R.color.ui_ink))
     }
 
     private fun showReleaseNotes() {
@@ -775,6 +806,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), 0, dp(20), dp(12))
         }
+        heading(content, "v18.2")
+        text(content, "Новый редактор адреса обновлений, список прошлых релизов и создание GitHub Issue с фрагментом журнала.")
         heading(content, "v18.1")
         text(content, "Щит в приложении и иконка на главном экране меняют цвета вместе с темой и палитрой.")
         heading(content, "v18")
@@ -907,6 +940,14 @@ class MainActivity : Activity() {
             }
         }
         parent.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        edit.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        edit.setOnEditorActionListener { _, action, _ ->
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) false
+            else {
+                dismissEditor(edit)
+                true
+            }
+        }
         edit.tag = key
         return edit
     }
@@ -1014,10 +1055,108 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun editApkManifest() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        val input = field(container, "URL файла latest.json", defaultApkManifest, apkManifestKey)
+        input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Резервный канал Supabase")
+            .setView(container)
+            .setNegativeButton("Отмена", null)
+            .setNeutralButton("По умолчанию", null)
+            .setPositiveButton("Сохранить", null)
+            .create()
+        dialog.setOnShowListener {
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                input.setText(defaultApkManifest)
+            }
+            save.setOnClickListener {
+                val address = input.text.toString().trim()
+                val error = runCatching { ApkUpdater.validateManifestAddress(address) }.exceptionOrNull()
+                if (error == null) {
+                    prefs.edit().putString(apkManifestKey, address).apply()
+                    dialog.dismiss()
+                    checkApkUpdate()
+                } else input.error = error.message
+            }
+            input.setOnEditorActionListener { _, action, _ ->
+                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) false
+                else {
+                    save.performClick()
+                    true
+                }
+            }
+        }
+        showStyledDialog(dialog)
+    }
+
+    private fun showPreviousVersions() {
+        val choices = arrayOf("v18.1", "v18", "Все релизы")
+        val releases = "https://github.com/z3rxvoid/tgwsp-android/releases"
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Предыдущие версии")
+            .setItems(choices) { _, index ->
+                val address = if (index == choices.lastIndex) releases else "$releases/tag/${choices[index]}"
+                val previous = AlertDialog.Builder(this)
+                    .setTitle(choices[index])
+                    .setMessage("Android обычно требует удалить текущую версию перед установкой более старой. При удалении стираются настройки и локальный ключ. В приватном GitHub нужен доступ к репозиторию.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Открыть GitHub") { _, _ -> openUrl(address) }
+                if (index != choices.lastIndex) {
+                    val build = if (index == 0) 1801 else 1800
+                    val apk = defaultApkManifest.substringBeforeLast('/') + "/TGWSProxy-Android-$build.apk"
+                    previous.setNeutralButton("Скачать из Supabase") { _, _ -> openUrl(apk) }
+                }
+                showStyledDialog(previous.create())
+            }
+            .setNegativeButton("Отмена", null)
+            .create()
+        showStyledDialog(dialog)
+    }
+
+    private fun openLogIssue() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Создать отчёт на GitHub")
+            .setMessage("В форму GitHub будет передан короткий фрагмент журнала с замаскированными адресами и ключами. Проверь текст перед публикацией.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Открыть форму") { _, _ ->
+                Thread {
+                    val log = runCatching {
+                        val file = java.io.File(filesDir, "tg-ws-proxy.log")
+                        val tail = if (file.isFile) java.io.RandomAccessFile(file, "r").use {
+                            val size = minOf(it.length(), 8192L).toInt()
+                            it.seek(it.length() - size)
+                            ByteArray(size).also(it::readFully).toString(Charsets.UTF_8)
+                        } else Prefs.string(this, Prefs.LOGS, "")
+                        sanitizeLog(tail)
+                            .replace(Regex("(?i)https?://[^\\s]+"), "<URL>")
+                            .replace(Regex("(?i)\\b(?:[a-f0-9]{0,4}:){2,}[a-f0-9:.]*"), "<IPv6>")
+                            .replace(Regex("\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b"), "<IP>")
+                            .replace(Regex("(?i)\\b[0-9a-f]{32,}\\b"), "<ключ>")
+                            .replace(96.toChar(), 39.toChar())
+                            .takeLast(650)
+                    }.getOrElse { "Не удалось прочитать журнал." }
+                    val version = packageManager.getPackageInfo(packageName, 0).versionName
+                    val fence = 96.toChar().toString().repeat(3)
+                    val url = Uri.parse("https://github.com/z3rxvoid/tgwsp-android/issues/new").buildUpon()
+                        .appendQueryParameter("title", "Ошибка TGWSP v$version")
+                        .appendQueryParameter("body", "Опиши, как повторить ошибку.\n\nTGWSP v$version · Android API ${Build.VERSION.SDK_INT}\n\n${fence}text\n$log\n$fence")
+                        .build()
+                    runOnUiThread { if (!isDestroyed) openUrl(url.toString()) }
+                }.start()
+            }
+            .create()
+        showStyledDialog(dialog)
+    }
+
     private fun checkApkUpdate() {
-        if (!::apkUpdateInfo.isInitialized || !::apkUpdateButton.isInitialized || !::apkManifestUrl.isInitialized) return
-        val address = apkManifestUrl.text.toString().trim()
-        prefs.edit().putString("supabase_manifest_url", address).apply()
+        if (!::apkUpdateInfo.isInitialized || !::apkUpdateButton.isInitialized) return
+        val address = Prefs.string(this, apkManifestKey, defaultApkManifest)
         apkUpdateInfo.text = "Проверяю новую версию приложения…"
         apkUpdateButton.visibility = View.GONE
         pendingApkRelease = null
@@ -1238,12 +1377,7 @@ class MainActivity : Activity() {
         if (logMax == null || logMax !in 0.1f..100f) return invalid("Размер лога должен быть от 0,1 до 100 МБ.")
         val stopHours = autoStopHours.text.toString().toIntOrNull()
         if (autoStopEnabled.isChecked && (stopHours == null || stopHours !in 1..24)) return invalid("Автоотключение должно быть от 1 до 24 часов.")
-        val manifestAddress = apkManifestUrl.text.toString().trim()
-        if (manifestAddress.isNotBlank()) {
-            val manifestError = runCatching { ApkUpdater.validateManifestAddress(manifestAddress) }.exceptionOrNull()
-            if (manifestError != null) return invalid(manifestError.message ?: "Проверьте URL latest.json.")
-        }
-        val values = listOf(port, secret, dc, pool, cfDomains, workerDomains, fakeTls, bufferKb, logMaxMb, autoStopHours, apkManifestUrl)
+        val values = listOf(port, secret, dc, pool, cfDomains, workerDomains, fakeTls, bufferKb, logMaxMb, autoStopHours)
         val edit = prefs.edit()
         values.forEach { field -> edit.putString(field.tag as String, field.text.toString().trim()) }
         listOf(cf, h2, disableSecure, customCfEnabled, workerEnabled, testDc, proxyProtocol, verbose, checkUpdatesOnStart, autoStopEnabled).forEach { edit.putBoolean(it.tag as String, it.isChecked) }
@@ -1372,12 +1506,13 @@ class MainActivity : Activity() {
             }
         }
         if (Prefs.string(this, "last_telegram_link_fingerprint", "") == fingerprint) {
-            AlertDialog.Builder(this)
+            val dialog = AlertDialog.Builder(this)
                 .setTitle("Этот адрес уже передавался в Telegram")
                 .setMessage("Этот прокси уже добавляли. Откройте существующую запись в Telegram. Повторная передача обычно не нужна.")
                 .setPositiveButton("Передать снова") { _, _ -> openLink() }
                 .setNegativeButton("Отмена", null)
-                .show()
+                .create()
+            showStyledDialog(dialog)
         } else {
             openLink()
         }
