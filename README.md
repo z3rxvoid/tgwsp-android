@@ -2,7 +2,7 @@
 
 Локальный прокси для Telegram с управлением прямо с телефона. Запусти прокси в TGWSP, нажми **«Добавить в Telegram»** и подтверди подключение в Telegram.
 
-[Скачать APK](https://github.com/z3rxvoid/tgwsp-android/releases/latest) · [Все релизы](https://github.com/z3rxvoid/tgwsp-android/releases) · [Сообщить об ошибке](https://github.com/z3rxvoid/tgwsp-android/issues)
+[Скачать APK](https://github.com/z3rxvoid/tgwsp-android/releases/latest/download/TGWSProxy-Android.apk) · [Все релизы](https://github.com/z3rxvoid/tgwsp-android/releases) · [Сообщить об ошибке](https://github.com/z3rxvoid/tgwsp-android/issues)
 
 ## Возможности
 
@@ -27,7 +27,7 @@
 
 ## Обновления
 
-В приложении открой **«Ещё → Обновления → Проверить APK»**. GitHub Releases используется как основной источник, Supabase — как резервный. Во время закрытого тестирования обновления доступны через Supabase.
+В приложении открой **«Ещё → Обновления → Проверить APK»**. GitHub Releases используется как основной источник, Supabase — как резервный.
 
 ## Авторы и платформы
 
