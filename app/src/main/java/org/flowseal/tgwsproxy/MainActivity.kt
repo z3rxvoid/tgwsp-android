@@ -108,6 +108,7 @@ class MainActivity : Activity() {
     private lateinit var logMaxMb: EditText
     private lateinit var autoStopHours: EditText
     private lateinit var autoStopEnabled: CheckBox
+    private lateinit var autoRestartEnabled: CheckBox
     private val apkManifestKey = "supabase_manifest_url"
     private val defaultApkManifest = "https://wzdaeeqrbecgfwdhvmzg.supabase.co/storage/v1/object/public/tgwsp-apk-releases-z3rxvv/latest.json"
     private lateinit var updateInfo: TextView
@@ -407,8 +408,13 @@ class MainActivity : Activity() {
         val autoStopCard = card(content)
         autoStopEnabled = check(autoStopCard, "Отключать прокси автоматически", true, "auto_stop_enabled")
         autoStopHours = field(autoStopCard, "Через сколько часов после запуска (1–24)", "3", "auto_stop_hours")
-        autoStopEnabled.setOnCheckedChangeListener { _, enabled -> autoStopHours.isEnabled = enabled }
+        autoRestartEnabled = check(autoStopCard, "Перезапускать прокси по таймеру", false, "auto_restart_enabled")
+        autoStopEnabled.setOnCheckedChangeListener { _, enabled ->
+            autoStopHours.isEnabled = enabled
+            autoRestartEnabled.isEnabled = enabled
+        }
         autoStopHours.isEnabled = autoStopEnabled.isChecked
+        autoRestartEnabled.isEnabled = autoStopEnabled.isChecked
         text(autoStopCard, "По умолчанию прокси отключается через 3 часа после запуска. Сохранённое время применяется при следующем запуске прокси.")
 
         heading(content, "Производительность")
@@ -806,6 +812,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), 0, dp(20), dp(12))
         }
+        heading(content, "v18.3")
+        text(content, "Исправлено отключение по таймеру. Добавлен автоматический перезапуск по таймеру.")
         heading(content, "v18.2")
         text(content, "Новый редактор адреса обновлений, список прошлых релизов и создание GitHub Issue с фрагментом журнала.")
         heading(content, "v18.1")
@@ -1380,7 +1388,7 @@ class MainActivity : Activity() {
         val values = listOf(port, secret, dc, pool, cfDomains, workerDomains, fakeTls, bufferKb, logMaxMb, autoStopHours)
         val edit = prefs.edit()
         values.forEach { field -> edit.putString(field.tag as String, field.text.toString().trim()) }
-        listOf(cf, h2, disableSecure, customCfEnabled, workerEnabled, testDc, proxyProtocol, verbose, checkUpdatesOnStart, autoStopEnabled).forEach { edit.putBoolean(it.tag as String, it.isChecked) }
+        listOf(cf, h2, disableSecure, customCfEnabled, workerEnabled, testDc, proxyProtocol, verbose, checkUpdatesOnStart, autoStopEnabled, autoRestartEnabled).forEach { edit.putBoolean(it.tag as String, it.isChecked) }
         edit.apply()
         return true
     }

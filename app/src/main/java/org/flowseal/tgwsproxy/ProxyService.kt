@@ -172,6 +172,7 @@ class ProxyService : Service() {
 
     private val logPump = object : Runnable {
         override fun run() {
+            if (handleExpiredTimer()) return
             val module = pythonModule ?: return
             try {
                 val data = JSONArray(module.callAttr("drain_logs").toString())
@@ -204,14 +205,8 @@ class ProxyService : Service() {
         worker.execute {
             val module = pythonModule
             try { module?.callAttr("request_stop") } catch (_: Throwable) { }
-            val deadline = SystemClock.elapsedRealtime() + 12000
-            while (SystemClock.elapsedRealtime() < deadline) {
-                val alive = runCatching { module?.callAttr("is_running")?.toBoolean() == true }.getOrDefault(false)
-                if (!alive) break
-                Thread.sleep(100)
-            }
             val fullyStopped = module == null || runCatching {
-                module.callAttr("wait_stopped", 5.0).toBoolean()
+                module.callAttr("wait_stopped", 17.0).toBoolean()
             }.getOrDefault(false)
             if (!fullyStopped) {
                 pendingStart = false
@@ -251,6 +246,21 @@ class ProxyService : Service() {
         stopProxy()
     }
 
+    private fun handleExpiredTimer(): Boolean {
+        if (stopping) return false
+        val deadline = Prefs.defaults(this).getLong("auto_stop_deadline_elapsed", 0L)
+        if (deadline <= 0 || SystemClock.elapsedRealtime() < deadline) return false
+        if (Prefs.boolean(this, "auto_restart_enabled", false)) {
+            appendLog("INFO Таймер: перезапускаю прокси")
+            restartProxy(0)
+        } else {
+            appendLog("INFO Таймер: останавливаю прокси")
+            pendingStart = false
+            stopProxy()
+        }
+        return true
+    }
+
     private fun autoStopPendingIntent(): PendingIntent = PendingIntent.getBroadcast(
         this, AUTO_STOP_REQUEST, Intent(this, AutoStopReceiver::class.java).putExtra("auto_stop", true),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -278,7 +288,7 @@ class ProxyService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        if (!Prefs.boolean(this, Prefs.RUNNING, false)) cancelAutoStop()
+        cancelAutoStop()
         networkCallback?.let { callback -> runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(callback) } }
         Prefs.defaults(this).edit().putBoolean(Prefs.RUNNING, false).putBoolean(Prefs.STARTING, false).apply()
         worker.shutdown()
@@ -382,6 +392,7 @@ class ProxyService : Service() {
         fun requestStop(context: Context, fromTimer: Boolean = false) {
             val service = runningService
             if (service == null) {
+                context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
                 Prefs.defaults(context).edit()
                     .putBoolean(Prefs.RUNNING, false)
                     .putBoolean(Prefs.STARTING, false)
@@ -389,8 +400,11 @@ class ProxyService : Service() {
                     .apply()
                 return
             }
+            if (fromTimer) {
+                service.handleExpiredTimer()
+                return
+            }
             service.pendingStart = false
-            if (fromTimer) service.appendLog("INFO Таймер автоотключения сработал")
             service.stopProxy()
         }
 
