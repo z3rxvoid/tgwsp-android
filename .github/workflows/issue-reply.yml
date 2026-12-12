@@ -1,0 +1,29 @@
+name: Ответ на новый Issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  reply:
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Оставить подсказки по TGWSP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          issue_number="$(jq -er '.issue.number | numbers' "$GITHUB_EVENT_PATH")"
+          gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" --body-file - <<'COMMENT'
+          Спасибо за отчёт!
+
+          - Сверь версию TGWSP с [последним релизом](https://github.com/z3rxvoid/tgwsp-android/releases/latest). Если проверяешь тестовую сборку, укажи её версию.
+          - Если Telegram завис на подключении, проверь, что прокси включён в TGWSP и в Telegram выбрана запись, добавленная через «Добавить в Telegram». Укажи, на какой сети это происходит (Wi-Fi или мобильная).
+          - Если сбоит таймер, напиши заданное время и включён ли «Перезапускать прокси по таймеру».
+
+          Если этих данных ещё нет в отчёте, добавь модель телефона, версию Android, шаги для повторения и время сбоя. Если фрагмента журнала мало, приложи файл через «Журнал → Поделиться журналом». Перед публикацией проверь, что в тексте нет личных данных.
+          COMMENT
